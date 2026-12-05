@@ -50,6 +50,9 @@
           <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
+            <button class="link" type="button" :data-testid="`detail-${row.id}`" @click="openDetail(row)">
+              查看
+            </button>
             <button
               v-for="action in meta.actions"
               :key="action"
@@ -73,9 +76,9 @@
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
-        <label v-for="field in meta.fields" :key="field" class="create-field">
+        <label v-for="field in createFields" :key="field" class="create-field">
           <span>{{ field }}</span>
-          <input v-model="createValues[field]" :data-testid="`create-${field}`" :required="meta.fields.slice(0, 3).includes(field)" />
+          <input v-model="createValues[field]" :data-testid="`create-${field}`" :required="requiredFields.includes(field)" />
         </label>
         <div class="page-actions">
           <button class="btn" type="button" @click="showCreate = false">取消</button>
@@ -84,6 +87,21 @@
           </button>
         </div>
       </form>
+    </div>
+
+    <div v-if="detailRow" class="modal-backdrop" data-testid="detail-modal">
+      <div class="modal">
+        <h3>{{ meta.entity }} #{{ detailRow.id }} 详情</h3>
+        <dl class="detail-list">
+          <template v-for="item in detailItems" :key="item.key">
+            <dt>{{ item.key }}</dt>
+            <dd><pre v-if="item.isObject">{{ item.text }}</pre><template v-else>{{ item.text }}</template></dd>
+          </template>
+        </dl>
+        <div class="page-actions">
+          <button class="btn" type="button" @click="detailRow = null">关闭</button>
+        </div>
+      </div>
     </div>
 
     <footer class="page-foot">
@@ -99,6 +117,7 @@ import { computed, onMounted, ref } from 'vue'
 import {
   createEntry,
   downloadEntries,
+  getEntry,
   listEntries,
   moduleMeta,
   runAction as applyAction,
@@ -115,6 +134,19 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const detailRow = ref<Record<string, any> | null>(null)
+const createFields = meta.fields.filter((field) => !(meta.readonlyFields ?? []).includes(field))
+const requiredFields = meta.requiredFields ?? meta.fields.slice(0, 3)
+const detailItems = computed(() =>
+  Object.entries(detailRow.value ?? {}).map(([key, value]) => {
+    const isObject = value !== null && typeof value === 'object'
+    return {
+      key,
+      isObject,
+      text: isObject ? JSON.stringify(value, null, 2) : String(value ?? '—'),
+    }
+  }),
+)
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -145,9 +177,18 @@ async function exportRows() {
 }
 
 function openCreate() {
-  createValues.value = Object.fromEntries(meta.fields.map((field) => [field, '']))
+  createValues.value = Object.fromEntries(createFields.map((field) => [field, '']))
   errorMessage.value = ''
   showCreate.value = true
+}
+
+async function openDetail(row: EntryRow) {
+  errorMessage.value = ''
+  try {
+    detailRow.value = await getEntry(meta.key, Number(row.id))
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '详情读取失败'
+  }
 }
 
 async function submitCreate() {

@@ -19,6 +19,10 @@ export type ModuleMeta = {
   actionTargets: Record<string, string>
   hold?: { action: string; source: string; match_field: string; source_status: string; message: string } | null
   metrics: string[]
+  /** 登记表单中不展示、由系统流程回填的字段 */
+  readonlyFields?: string[]
+  /** 登记表单中的必填字段（缺省取前三个字段） */
+  requiredFields?: string[]
 }
 
 export type PageResult = {

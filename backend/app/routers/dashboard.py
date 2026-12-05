@@ -15,6 +15,7 @@ MODULE_LABELS = {
     "duty_watch": "值守记录",
     "fire_report": "火情报告",
     "dispatch_order": "扑救调度",
+    "arrival_receipt": "到场签到",
     "patrol_team": "巡护队伍",
     "fireline_build": "隔离带开设",
     "equipment_use": "装备使用",
@@ -39,8 +40,8 @@ LINK_CHAINS = {
         "steps": ["watchtower_reg", "duty_watch", "fire_report"],
     },
     "扑救链路": {
-        "desc": "火情报告 → 扑救调度 → 巡护队伍 → 隔离带开设 → 装备使用",
-        "steps": ["fire_report", "dispatch_order", "patrol_team", "fireline_build", "equipment_use"],
+        "desc": "火情报告 → 扑救调度 → 到场签到 → 巡护队伍 → 隔离带开设 → 装备使用",
+        "steps": ["fire_report", "dispatch_order", "arrival_receipt", "patrol_team", "fireline_build", "equipment_use"],
     },
     "航空链路": {
         "desc": "航空巡护 → 火情报告 → 扑救调度",
